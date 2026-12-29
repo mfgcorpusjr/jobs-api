@@ -122,4 +122,28 @@ export const updateJob = async (req: AuthenticatedRequest, res: Response) => {
   });
 };
 
-export const deleteJob = async (req: AuthenticatedRequest, res: Response) => {};
+export const deleteJob = async (req: AuthenticatedRequest, res: Response) => {
+  const { id } = req.params;
+
+  const where: JobWhereUniqueInput = {
+    id: id as string,
+    userId: req.user!.id,
+  };
+
+  const existingJob = await prisma.job.findUnique({
+    where,
+  });
+
+  if (!existingJob) {
+    throw new NotFoundError("No job found.");
+  }
+
+  await prisma.job.delete({
+    where,
+  });
+
+  res.json({
+    success: true,
+    message: "Job deleted.",
+  });
+};
