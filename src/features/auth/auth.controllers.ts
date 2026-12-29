@@ -96,7 +96,18 @@ export const signIn = async (req: Request, res: Response) => {
   });
 };
 
-export const signOut = async (req: AuthenticatedRequest, res: Response) => {};
+export const signOut = async (req: AuthenticatedRequest, res: Response) => {
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  });
+
+  res.json({
+    success: true,
+    message: "Signed out.",
+  });
+};
 
 export const refresh = async (req: Request, res: Response) => {};
 
