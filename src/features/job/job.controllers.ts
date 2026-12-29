@@ -4,6 +4,7 @@ import { getJobsQuerySchema, createJobSchema } from "./job.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
 import { prisma } from "../../lib/prisma.js";
 import type { JobWhereInput } from "../../generated/prisma/models.js";
+import { NotFoundError } from "../../utils/error.js";
 
 export const getJobs = async (req: AuthenticatedRequest, res: Response) => {
   const { page, pageSize, search, status } = getJobsQuerySchema.parse(
@@ -65,7 +66,25 @@ export const createJob = async (req: AuthenticatedRequest, res: Response) => {
   });
 };
 
-export const getJob = async (req: AuthenticatedRequest, res: Response) => {};
+export const getJob = async (req: AuthenticatedRequest, res: Response) => {
+  const { id } = req.params;
+
+  const job = await prisma.job.findUnique({
+    where: {
+      id: id as string,
+      userId: req.user!.id,
+    },
+  });
+
+  if (!job) {
+    throw new NotFoundError("No job found.");
+  }
+
+  res.json({
+    success: true,
+    data: job,
+  });
+};
 
 export const updateJob = async (req: AuthenticatedRequest, res: Response) => {};
 
