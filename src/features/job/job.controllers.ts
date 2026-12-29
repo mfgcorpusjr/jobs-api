@@ -1,9 +1,16 @@
 import type { Response } from "express";
 
-import { getJobsQuerySchema, createJobSchema } from "./job.schemas.js";
+import {
+  getJobsQuerySchema,
+  createJobSchema,
+  updateJobSchema,
+} from "./job.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
 import { prisma } from "../../lib/prisma.js";
-import type { JobWhereInput } from "../../generated/prisma/models.js";
+import type {
+  JobWhereInput,
+  JobWhereUniqueInput,
+} from "../../generated/prisma/models.js";
 import { NotFoundError } from "../../utils/error.js";
 
 export const getJobs = async (req: AuthenticatedRequest, res: Response) => {
@@ -86,6 +93,33 @@ export const getJob = async (req: AuthenticatedRequest, res: Response) => {
   });
 };
 
-export const updateJob = async (req: AuthenticatedRequest, res: Response) => {};
+export const updateJob = async (req: AuthenticatedRequest, res: Response) => {
+  const { id } = req.params;
+
+  const where: JobWhereUniqueInput = {
+    id: id as string,
+    userId: req.user!.id,
+  };
+
+  const existingJob = await prisma.job.findUnique({
+    where,
+  });
+
+  if (!existingJob) {
+    throw new NotFoundError("No job found.");
+  }
+
+  const data = updateJobSchema.parse(req.body);
+
+  const job = await prisma.job.update({
+    data,
+    where,
+  });
+
+  res.json({
+    success: true,
+    data: job,
+  });
+};
 
 export const deleteJob = async (req: AuthenticatedRequest, res: Response) => {};
