@@ -1,10 +1,53 @@
 import type { Response } from "express";
 
-import { createJobSchema } from "./job.schemas.js";
+import { getJobsQuerySchema, createJobSchema } from "./job.schemas.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
 import { prisma } from "../../lib/prisma.js";
+import type { JobWhereInput } from "../../generated/prisma/models.js";
 
-export const getJobs = async (req: AuthenticatedRequest, res: Response) => {};
+export const getJobs = async (req: AuthenticatedRequest, res: Response) => {
+  const { page, pageSize, search, status } = getJobsQuerySchema.parse(
+    req.query,
+  );
+
+  const where: JobWhereInput = {
+    userId: req.user!.id,
+    ...(search && {
+      OR: [
+        { title: { contains: search, mode: "insensitive" } },
+        { company: { contains: search, mode: "insensitive" } },
+      ],
+    }),
+    ...(status && {
+      status,
+    }),
+  };
+
+  const [jobs, totalItems] = await prisma.$transaction([
+    prisma.job.findMany({
+      where,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      orderBy: {
+        createdAt: "desc",
+      },
+    }),
+    prisma.job.count({
+      where,
+    }),
+  ]);
+
+  res.json({
+    success: true,
+    data: jobs,
+    metadata: {
+      totalItems,
+      totalPage: Math.ceil(totalItems / pageSize),
+      page,
+      pageSize,
+    },
+  });
+};
 
 export const createJob = async (req: AuthenticatedRequest, res: Response) => {
   const data = createJobSchema.parse(req.body);
