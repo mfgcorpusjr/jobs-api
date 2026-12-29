@@ -42,5 +42,9 @@ export const authenticate = async (
     return next(new UnauthorizedError("Invalid access token."));
   }
 
+  req.user = {
+    id,
+  };
+
   next();
 };
