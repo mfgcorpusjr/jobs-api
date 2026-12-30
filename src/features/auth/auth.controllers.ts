@@ -127,6 +127,11 @@ export const refresh = async (req: Request, res: Response) => {
   }
 
   const user = await prisma.user.findUnique({
+    select: {
+      id: true,
+      email: true,
+      name: true,
+    },
     where: {
       id,
     },
@@ -148,7 +153,10 @@ export const refresh = async (req: Request, res: Response) => {
 
   res.json({
     success: true,
-    data: newAccessToken,
+    data: {
+      user,
+      accessToken: newAccessToken,
+    },
   });
 };
 
